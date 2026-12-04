@@ -1,0 +1,13 @@
+[package]
+name = "gogogo-politeness"
+version = "0.1.0"
+edition = "2021"
+description = "Per-host politeness governor and robots.txt agent-token helpers ported from go_go_go's internal/crawler"
+license = "MIT"
+publish = false
+
+[dependencies]
+tokio = { version = "1", features = ["sync", "time", "macros", "rt-multi-thread"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["sync", "time", "macros", "rt-multi-thread", "test-util"] }
