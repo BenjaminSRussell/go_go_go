@@ -94,7 +94,7 @@ jobs:
       - name: Parity run
         run: |
           set -o pipefail
-          target/release/parity --go ./go-gogogoscraper --rust target/release/gogogoscraper --table parity-table.md --chrome
+          target/release/parity --go ./go-gogogoscraper --rust target/release/gogogoscraper --table parity-table.md ${{ matrix.os == 'ubuntu-latest' && '--chrome' || '' }}
       - name: Publish parity table
         if: always()
         run: |
