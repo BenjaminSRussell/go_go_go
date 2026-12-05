@@ -285,10 +285,10 @@ pub fn parse_help(text: &str) -> BTreeMap<String, String> {
                 m.insert(n.clone(), String::new());
             }
         }
-        if let Some(n) = &cur {
-            if let Some(d) = go_def.captures(line).or_else(|| rs_def.captures(line)) {
-                m.insert(n.clone(), norm_default(&d[1]));
-            }
+        if let Some(n) = &cur
+            && let Some(d) = go_def.captures(line).or_else(|| rs_def.captures(line))
+        {
+            m.insert(n.clone(), norm_default(&d[1]));
         }
     }
     m
