@@ -70,7 +70,11 @@ jobs:
 
   # Go (reference tag go-final) vs Rust on identical inputs. Fails the build on any difference.
   parity:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -103,5 +107,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: parity-table
+          name: parity-table-${{ matrix.os }}
           path: parity-table.md
