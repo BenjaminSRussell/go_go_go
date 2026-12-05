@@ -156,7 +156,7 @@ fn has_empty_authority_path(href: &str) -> bool {
     }
     let rest = &href[i + 3..];
     let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
-    rest[end..].is_empty()
+    !rest[end..].starts_with('/')
 }
 
 fn query_unescape(s: &str) -> Option<String> {
@@ -285,6 +285,7 @@ mod tests {
         assert_eq!(normalize_url("mailto:a@b.c", b), "");
         assert_eq!(normalize_url("tel:123", b), "");
         assert_eq!(normalize_url("../x#frag", b), "https://example.com/x");
+        assert_eq!(normalize_url("https://other.com?x=1", b), "https://other.com?x=1");
         assert_eq!(normalize_url("/a?utm_source=x&b=2&a=1&fbclid=z", b), "https://example.com/a?a=1&b=2");
         assert_eq!(normalize_url("/a?utm_source=x", b), "https://example.com/a");
         assert_eq!(normalize_url("https://other.com", b), "https://other.com");
