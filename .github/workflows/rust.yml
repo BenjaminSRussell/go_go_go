@@ -63,6 +63,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --release
+      - run: sudo apt-get update && sudo apt-get install -y libxml2-utils sqlite3
       - run: pip install pyarrow
       - name: Run e2e script
         run: bash scripts/e2e.sh target/release/gogogoscraper

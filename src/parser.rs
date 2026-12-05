@@ -118,14 +118,33 @@ pub fn normalize_url(href: &str, base_url: &str) -> String {
         return String::new();
     }
     let Ok(base) = Url::parse(base_url) else { return String::new() };
-    let Ok(mut resolved) = base.join(href) else { return String::new() };
-    resolved.set_fragment(None);
-    let mut out = resolved.as_str().to_string();
-    // Go keeps an absolute URL with an empty path ("https://x.com") without a trailing slash.
-    if has_empty_authority_path(href) && resolved.path() == "/" && resolved.query().is_none() {
-        out.pop();
+    // Go does not trim whitespace and escapes `\ | ^` in paths; the `url` crate (WHATWG) differs.
+    let mut h = href.to_string();
+    if h.starts_with(' ') || h.ends_with(' ') {
+        let lead = h.len() - h.trim_start_matches(' ').len();
+        let trail = h.len() - h.trim_end_matches(' ').len();
+        h = format!("{}{}{}", "%20".repeat(lead), h.trim_matches(' '), "%20".repeat(trail));
     }
-    remove_tracking_params(&out)
+    let h = h.replace('\\', "%5C").replace('|', "%7C").replace('^', "%5E");
+    let Ok(mut resolved) = base.join(&h) else { return String::new() };
+    resolved.set_fragment(None);
+    let out = remove_tracking_params(resolved.as_str());
+    // Go keeps an absolute URL with an empty path ("https://x.com", "https://x.com?a=1") slash-less.
+    if has_empty_authority_path(href) { drop_root_slash(&out) } else { out }
+}
+
+/// Remove the root "/" directly after the authority when nothing but a query follows.
+fn drop_root_slash(s: &str) -> String {
+    if let Some(i) = s.find("://") {
+        let rest = &s[i + 3..];
+        if let Some(j) = rest.find(['/', '?', '#']) {
+            let at = i + 3 + j;
+            if s[at..].starts_with('/') && (s[at + 1..].is_empty() || s[at + 1..].starts_with('?')) {
+                return format!("{}{}", &s[..at], &s[at + 1..]);
+            }
+        }
+    }
+    s.to_string()
 }
 
 /// True for `scheme://authority` with no path (optionally followed by ?query or #fragment).
@@ -207,12 +226,7 @@ pub fn remove_tracking_params(url_str: &str) -> String {
     } else {
         u.set_query(Some(&enc.join("&")));
     }
-    let mut s = u.to_string();
-    // `url` re-adds the root path; keep Go's behaviour of leaving a bare authority alone.
-    if url_str.matches('/').count() == 2 && s.ends_with('/') && !s.contains('?') {
-        s.pop();
-    }
-    s
+    u.to_string()
 }
 
 #[cfg(test)]

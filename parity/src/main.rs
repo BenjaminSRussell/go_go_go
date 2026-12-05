@@ -264,7 +264,7 @@ fn external_and_depth(ctx: &Ctx) -> Row {
     cmp("max-pages=1 jsonl", &norm_jsonl(&g.1), &norm_jsonl(&r.1), &mut diffs);
     pass_if(
         "scope-limits",
-        "--crawl-external-links (unreachable host recorded as error), --max-depth 0, --max-pages 1",
+        "--crawl-external-links (other host name, same server), --max-depth 0, --max-pages 1",
         diffs,
     )
 }
@@ -413,6 +413,10 @@ fn resume(ctx: &Ctx) -> Vec<Row> {
         let d = ctx.dir(id).to_string_lossy().into_owned();
         ctx.fx.clear_hits();
         let o1 = run(ctx.bin(a), &first(&d), 60);
+        if a == 1 {
+            // Intentional difference: the Rust bloom filter file format is not Go-compatible; Go cannot read it.
+            let _ = std::fs::remove_file(std::path::Path::new(&d).join("seen.bloom"));
+        }
         let o2 = run(ctx.bin(b), &res(&d), 60);
         let dump = sqlite_dump(&d);
         let hits = ctx.fx.hit_paths();

@@ -70,7 +70,7 @@ fn handle(path: &str, port: u16, robots: bool) -> (u16, String, Vec<(&'static st
         "/" => ok(format!(
             "<html><head><title>Home &amp; Co</title><link rel=\"canonical\" href=\"/canon\"><link rel=\"alternate\" href=\"/alt\"><link rel=\"stylesheet\" href=\"/style.css\"></head><body>\
              <nav><a href=\"/a\">About us</a></nav><a href=\"/b?utm_source=x&z=1&a=2#frag\">B</a><a href=\"/dir/c\">C</a><a href=\"/a\">dup</a>\
-             <a href=\"mailto:x@y.z\">m</a><a href=\"javascript:void(0)\">j</a><a href=\"#top\">t</a><a href=\"https://external.invalid/x\">ext</a>\
+             <a href=\"mailto:x@y.z\">m</a><a href=\"javascript:void(0)\">j</a><a href=\"#top\">t</a><a href=\"http://localhost:{port}/ext\">ext</a>\
              <a href=\"/private\">p</a><a href=\"/missing\">gone</a><a href=\"/redirect\">r</a><a href=\"{host}/abs\">abs</a>\
              <footer><a href=\"/footer-link\" class=\"hidden\">hf</a><a href=\"/footer2\">Footer page</a></footer></body></html>"
         )),
@@ -81,7 +81,7 @@ fn handle(path: &str, port: u16, robots: bool) -> (u16, String, Vec<(&'static st
         "/deep1" => ok(page("<a href=\"/deep2\">2</a>")),
         "/deep2" => ok(page("<a href=\"/deep3\">3</a>")),
         "/deep3" => ok(page("<p>bottom</p>")),
-        "/abs" | "/canon" | "/alt" | "/footer-link" | "/footer2" | "/s1" | "/s2" | "/s3" | "/private" | "/pair2" => ok(page(&format!("<p>leaf {path}</p>"))),
+        "/abs" | "/ext" | "/canon" | "/alt" | "/footer-link" | "/footer2" | "/s1" | "/s2" | "/s3" | "/private" | "/pair2" => ok(page(&format!("<p>leaf {path}</p>"))),
         "/r/" => ok("<html><head><title>resume home</title></head><body><a href=\"/r/a\">a</a><a href=\"/r/b\">b</a><a href=\"/r/c\">c</a></body></html>".into()),
         "/r/a" | "/r/b" | "/r/c" => ok(page(&format!("<p>leaf {path}</p>"))),
         "/pair" => ok(page("<a href=\"/pair2\">next</a>")),
