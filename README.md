@@ -1,8 +1,8 @@
-# Go Go Go Scraper
+# Go Go Go Scraper (Rust)
 
 [![CI](https://github.com/BenjaminSRussell/go_go_go/actions/workflows/ci.yml/badge.svg)](https://github.com/BenjaminSRussell/go_go_go/actions/workflows/ci.yml)
 
-A high-performance web crawler written in Go with advanced anti-bot evasion capabilities. Optimized for URL discovery, data extraction, and sitemap generation.
+A high-performance web crawler written in Rust (ported from Go; see [Rust port](#rust-port)) with advanced anti-bot evasion capabilities. Optimized for URL discovery, data extraction, and sitemap generation.
 
 ## Features
 
@@ -19,9 +19,9 @@ A high-performance web crawler written in Go with advanced anti-bot evasion capa
 
 **Ethical Use Warning**: These features are designed for legitimate web scraping with permission, security testing with authorization, or educational purposes. Always respect robots.txt and website terms of service.
 
-- **TLS Fingerprinting**: Mimics real browser TLS handshakes (Chrome, Firefox, Safari, Edge) using `utls` to bypass JA3 fingerprint detection
+- **TLS Fingerprinting**: Browser TLS profile names and matching header sets (as in the Go original, the TLS handshake itself is not yet impersonated)
 - **Browser Header Rotation**: Rotates complete, matching browser header sets (User-Agent + 15+ additional headers) to appear as real users
-- **JavaScript Rendering**: Headless Chrome integration with `chromedp` for SPA/React/Vue sites
+- **JavaScript Rendering**: Headless Chrome integration (`headless_chrome`) for SPA/React/Vue sites
 - **Intelligent Retry Logic**: Exponential backoff with per-host tracking for 429/5xx errors
 - **Advanced HTML Parsing**: CSS selector-based extraction with `goquery` for structured data
 - **SQLite Storage**: Queryable database storage with full-text search and analytics
@@ -34,8 +34,9 @@ A high-performance web crawler written in Go with advanced anti-bot evasion capa
 git clone https://github.com/BenjaminSRussell/go_go_go.git
 cd go_go_go
 
-# Build (binary lands in bin/, which is gitignored)
-mkdir -p bin && go build -o bin/gogogoscraper ./cmd/gogogoscraper
+# Build, then copy the binary into bin/ (gitignored) to match the examples below
+cargo build --release
+mkdir -p bin && cp target/release/gogogoscraper bin/
 ```
 
 Crawl dumps (`data/`, `test_crawl*`) and the compiled binary are gitignored — do not commit them.
@@ -119,7 +120,7 @@ Crawl dumps (`data/`, `test_crawl*`) and the compiled binary are gitignored — 
 
 **Problem**: WAFs check your TLS fingerprint (JA3), not just User-Agent.
 
-**Solution**: Uses `utls` to impersonate real browsers' TLS handshakes.
+**Status**: profile names and matching headers only; real TLS handshake impersonation is not implemented (it was not wired in the Go original either).
 
 ```bash
 --enable-tls-fingerprint
@@ -204,11 +205,10 @@ SELECT url FROM meta_tags WHERE name = 'og:type' AND content = 'article';
 
 **Full-text search** (#8). `pages_fts` is an FTS5 index over `title`,
 `meta_description` and `meta_keywords`, kept in sync by triggers and backfilled
-when first created. FTS5 is compiled into `mattn/go-sqlite3` only with the
-`sqlite_fts5` build tag; without it `search` falls back to a weighted LIKE scan.
+when first created. The bundled SQLite always includes FTS5; if a database ever lacks it, `search`
+falls back to a weighted LIKE scan.
 
 ```bash
-go build -tags sqlite_fts5 -o bin/gogogoscraper ./cmd/gogogoscraper
 ./bin/gogogoscraper search "pricing page" --data-dir ./data --limit 10
 ```
 
@@ -354,16 +354,20 @@ Typical: 50-200 URLs/minute (depends on page size)
 ### Components
 
 ```
-internal/
-├── crawler/         # Main crawler engine with worker pools
-├── parser/          # HTML parsing with goquery (CSS selectors)
-├── http/            # Headers, TLS, retry logic
-├── renderer/        # Headless Chrome (chromedp)
-├── persona/         # Persona management for behavioral crawling
-├── navigation/      # Weighted navigation strategies
+src/
+├── crawler/         # Crawler engine: worker pool, frontier (Bloom), robots.txt, politeness, metrics
+├── parser.rs        # HTML parsing with `scraper` (CSS selectors) + Go-compatible URL normalization
+├── http/            # Header profiles, TLS profile names, retry/backoff
+├── renderer/        # Headless Chrome (`headless_chrome`) with a capped tab pool
+├── persona.rs       # Persona management for behavioral crawling
+├── navigation.rs    # Weighted navigation strategies
 ├── seeding/         # URL discovery strategies
-├── storage/         # JSONL and SQLite storage
-└── types/           # Shared types
+├── storage/         # JSONL and SQLite (FTS5) storage
+├── export/          # sitemap(+index), Parquet, JSON/CSV
+├── cli.rs           # clap CLI
+└── types.rs         # Shared types
+parity/              # Go-vs-Rust parity harness (see below)
+scripts/e2e.sh       # end-to-end script run in CI
 ```
 
 ### Key Design Patterns
@@ -421,19 +425,27 @@ This tool includes powerful anti-bot features. Use responsibly:
 ### Trade-offs
 
 - Slightly higher memory usage (but still efficient)
-- GC pauses (negligible for I/O-bound workload)
+
+## Rust port
+
+This project was converted from Go to Rust. The original Go sources are preserved at the git tag
+`go-final`; CI builds that tag and runs it side by side with the Rust binary on identical inputs
+(`parity/`, workflow `Rust` → job `parity`) and fails on any behavioural difference. Intentional
+differences are listed in `PARITY.md`.
 
 ## Development
 
 ```bash
 # Build
-mkdir -p bin && go build -o bin/gogogoscraper ./cmd/gogogoscraper
+cargo build --release
 
-# Test
-go test ./...
+# Test, lint, format
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+cargo fmt --all
 
-# Run with race detector
-go run -race ./cmd/gogogoscraper crawl --start-url https://example.com
+# Run
+cargo run --release -- crawl --start-url https://example.com
 ```
 
 ## License
@@ -446,7 +458,7 @@ Contributions welcome! Please:
 1. Respect ethical guidelines
 2. Add tests for new features
 3. Update documentation
-4. Follow Go best practices
+4. Run `cargo fmt`, `cargo clippy -- -D warnings` and `cargo test`
 
 ## Disclaimer
 

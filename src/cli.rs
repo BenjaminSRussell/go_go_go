@@ -10,6 +10,7 @@ use std::time::Duration;
 
 #[derive(Parser, Debug)]
 #[command(
+    args_override_self = true,
     name = "gogogoscraper",
     about = "A high-performance web scraper written in Rust",
     long_about = "Go Go Go Scraper - A concurrent web crawler optimized for URL discovery and sitemap generation"
@@ -38,6 +39,7 @@ fn parse_duration(s: &str) -> Result<Duration, String> {
 }
 
 #[derive(Args, Debug, Clone)]
+#[command(args_override_self = true, allow_negative_numbers = true)]
 pub struct CrawlArgs {
     /// Starting URL (required)
     #[arg(long = "start-url")]
@@ -145,6 +147,7 @@ impl CrawlArgs {
 }
 
 #[derive(Args, Debug)]
+#[command(args_override_self = true)]
 pub struct ResumeArgs {
     /// Data storage directory
     #[arg(long = "data-dir", default_value = "./data")]
@@ -152,6 +155,7 @@ pub struct ResumeArgs {
 }
 
 #[derive(Args, Debug)]
+#[command(args_override_self = true)]
 pub struct ExportSitemapArgs {
     /// Data storage directory
     #[arg(long = "data-dir", default_value = "./data")]
@@ -177,6 +181,7 @@ pub struct ExportSitemapArgs {
 }
 
 #[derive(Args, Debug)]
+#[command(args_override_self = true)]
 pub struct ExportParquetArgs {
     /// Crawl data directory
     #[arg(long = "data-dir", default_value = "./data")]
@@ -190,6 +195,7 @@ pub struct ExportParquetArgs {
 }
 
 #[derive(Args, Debug)]
+#[command(args_override_self = true)]
 pub struct SearchArgs {
     #[arg(required = true, num_args = 1.., value_name = "QUERY")]
     pub query: Vec<String>,

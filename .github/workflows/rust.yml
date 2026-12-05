@@ -1,0 +1,106 @@
+name: Rust
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-D warnings"
+
+jobs:
+  fmt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: cargo fmt --all -- --check
+
+  clippy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: cargo build --workspace --release
+      - name: Test (ported Go suite + new tests)
+        run: cargo test --workspace --release
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: taiki-e/install-action@cargo-audit
+      - run: cargo audit
+
+  # The real binary, run end-to-end against a real local web server and (for TLS) example.com,
+  # with the outputs validated by independent tools (sqlite3, pyarrow, xmllint).
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release
+      - run: pip install pyarrow
+      - name: Run e2e script
+        run: bash scripts/e2e.sh target/release/gogogoscraper
+
+  # Go (reference tag go-final) vs Rust on identical inputs. Fails the build on any difference.
+  parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: go-final
+          path: go-ref
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go-ref/go.mod
+          cache-dependency-path: go-ref/go.sum
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Go reference suite (baseline)
+        working-directory: go-ref
+        run: go test -tags sqlite_fts5 ./...
+      - name: Build Go reference binary
+        working-directory: go-ref
+        run: go build -tags sqlite_fts5 -o ../go-gogogoscraper ./cmd/gogogoscraper
+      - name: Build Rust binary and harness
+        run: cargo build --release -p gogogoscraper -p parity
+      - name: Parity run
+        run: |
+          set -o pipefail
+          target/release/parity --go ./go-gogogoscraper --rust target/release/gogogoscraper --table parity-table.md --chrome
+      - name: Publish parity table
+        if: always()
+        run: |
+          echo "## Go vs Rust parity" >> "$GITHUB_STEP_SUMMARY"
+          cat parity-table.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: parity-table
+          path: parity-table.md
