@@ -45,4 +45,4 @@ cargo run -p parity --release -- --go <go-binary> --rust target/release/gogogosc
 ## NOT verified
 
 - Behaviour against live third-party sites beyond the `example.com` HTTPS smoke test in `scripts/e2e.sh`.
-- macOS runtime beyond `cargo test` (no crawl parity run on macOS).
+- Chrome (`js-render`) parity on macOS (Linux only).
