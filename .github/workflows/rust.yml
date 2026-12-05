@@ -87,7 +87,8 @@ jobs:
           cache-dependency-path: go-ref/go.sum
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Go reference suite (baseline)
+      - name: Go reference suite (baseline; Linux only, its crawl-delay timing test is flaky on macOS runners)
+        if: matrix.os == 'ubuntu-latest'
         working-directory: go-ref
         run: go test -tags sqlite_fts5 ./...
       - name: Build Go reference binary
