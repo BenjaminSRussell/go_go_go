@@ -27,6 +27,9 @@ use metrics::Metrics;
 pub use politeness::{DEFAULT_USER_AGENT, HostGovernor, robots_agent_token};
 use robots::Robots;
 
+/// The most bytes read from one page's body (10 MiB); a longer body is recorded as an error, like robots.txt's 512 KiB cap.
+const MAX_PAGE_BODY: u64 = 10 * 1024 * 1024;
+
 /// Counting semaphore bounding concurrent workers.
 struct Sem {
     permits: Mutex<usize>,
@@ -495,8 +498,11 @@ Max pages limit reached ({}), finishing...",
             return self.fail(result.clone(), format!("non-200 status: {}", result.status_code));
         }
         let mut body = Vec::new();
-        if let Err(e) = resp.read_to_end(&mut body) {
+        if let Err(e) = resp.by_ref().take(MAX_PAGE_BODY + 1).read_to_end(&mut body) {
             return self.fail(result, format!("body read failed: {e}"));
+        }
+        if body.len() as u64 > MAX_PAGE_BODY {
+            return self.fail(result, format!("body read failed: body exceeds {MAX_PAGE_BODY} bytes"));
         }
         result.content_length = body.len() as i64;
         result.content_hash = hex::encode(Sha256::digest(&body));

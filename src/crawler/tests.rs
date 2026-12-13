@@ -315,3 +315,17 @@ fn metrics_endpoint_serves_prometheus_text() {
     h.join().unwrap();
     assert!(body.contains("# TYPE gogogo_pages_fetched_total counter"), "{body}");
 }
+
+#[test]
+fn page_body_over_the_cap_is_an_error_not_buffered_whole() {
+    // one byte over the 10 MiB page-body cap
+    let big = "a".repeat(10 * 1024 * 1024 + 1);
+    let srv = TestServer::start(Box::new(move |_| (200, big.clone())));
+    let d = tempfile::tempdir().unwrap();
+    let c = Crawler::new(Config { ignore_robots: true, ..cfg(&format!("{}/", srv.base), d.path()) }).unwrap();
+    let r = c.crawl().unwrap();
+    assert_eq!((r.processed, r.errors), (0, 1));
+    let results = Storage::new(d.path()).unwrap().load_results().unwrap();
+    let page = results.iter().find(|r| r.url.ends_with('/')).unwrap();
+    assert_eq!(page.error, "body read failed: body exceeds 10485760 bytes");
+}
