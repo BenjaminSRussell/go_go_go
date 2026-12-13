@@ -23,3 +23,6 @@ test_crawl*/
 .idea/
 .vscode/
 .env
+
+# Rust
+/target/

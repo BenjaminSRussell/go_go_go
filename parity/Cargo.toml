@@ -1,0 +1,15 @@
+[package]
+name = "parity"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1.0.105"
+arrow-array = "60.2.0"
+parquet = { version = "60.2.0", default-features = false, features = ["arrow", "zstd"] }
+regex = "1.13.2"
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+serde_json = "1.0.154"
+tempfile = "3.27.0"
+tiny_http = "0.12.0"
